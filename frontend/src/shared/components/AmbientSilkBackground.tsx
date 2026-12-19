@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../hooks/useTheme';
 
-const CITY_VIDEO =
-  'https://cdn.21st.dev/assets/mirror/21/21a77eac28eacbb7e142016eefeaa0b4a766619e51113629a3bc6df6af066c0f.mp4';
+const CITY_VIDEO = '/media/enter-city.mp4';
 
 // Fallback crisp architectural city skyline image if video fails to buffer
 const CITY_FALLBACK_IMAGE =
@@ -20,7 +19,7 @@ export function AmbientSilkBackground() {
     const video = videoRef.current;
     if (!video) return;
 
-    const handleLoaded = () => {
+    const seekToEnd = () => {
       if (video.duration && Number.isFinite(video.duration)) {
         video.currentTime = video.duration * 0.92;
       }
@@ -30,11 +29,20 @@ export function AmbientSilkBackground() {
       setVideoReady(true);
     };
 
-    video.addEventListener('loadeddata', handleLoaded);
+    if (video.readyState >= 2) {
+      seekToEnd();
+      setVideoReady(true);
+    }
+
+    video.addEventListener('loadedmetadata', seekToEnd);
+    video.addEventListener('loadeddata', seekToEnd);
+    video.addEventListener('canplay', seekToEnd);
     video.addEventListener('seeked', handleSeeked);
 
     return () => {
-      video.removeEventListener('loadeddata', handleLoaded);
+      video.removeEventListener('loadedmetadata', seekToEnd);
+      video.removeEventListener('loadeddata', seekToEnd);
+      video.removeEventListener('canplay', seekToEnd);
       video.removeEventListener('seeked', handleSeeked);
     };
   }, []);

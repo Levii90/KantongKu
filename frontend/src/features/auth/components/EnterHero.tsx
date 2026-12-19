@@ -12,8 +12,7 @@ export interface EnterHeroProps {
   ctaLabel?: string;
 }
 
-const DEFAULT_VIDEO =
-  'https://cdn.21st.dev/assets/mirror/21/21a77eac28eacbb7e142016eefeaa0b4a766619e51113629a3bc6df6af066c0f.mp4';
+const DEFAULT_VIDEO = '/media/enter-city.mp4';
 const COL_BG = '#05070d';
 const COL_TEXT = '#f2f4f8';
 
@@ -61,14 +60,23 @@ export function EnterHero({
       setCompleted(true);
     }
 
-    const onLoadedData = () => {
-      duration = video.duration || 0;
+    const markReady = () => {
+      if (video.duration && Number.isFinite(video.duration)) {
+        duration = video.duration;
+      }
       setReady(true);
       if (reduceMotion && duration > 0) {
         video.currentTime = duration * 0.92;
       }
     };
-    video.addEventListener('loadeddata', onLoadedData);
+
+    if (video.readyState >= 2) {
+      markReady();
+    }
+
+    video.addEventListener('loadedmetadata', markReady);
+    video.addEventListener('loadeddata', markReady);
+    video.addEventListener('canplay', markReady);
 
     const p = video.play();
     if (p && typeof p.then === 'function') {
@@ -170,7 +178,9 @@ export function EnterHero({
     }
 
     return () => {
-      video.removeEventListener('loadeddata', onLoadedData);
+      video.removeEventListener('loadedmetadata', markReady);
+      video.removeEventListener('loadeddata', markReady);
+      video.removeEventListener('canplay', markReady);
       video.removeEventListener('seeked', onSeeked);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
