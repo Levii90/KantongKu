@@ -10,7 +10,7 @@ return [
         explode(',', (string) env('FRONTEND_URL', 'http://localhost:5173')),
     ))),
 
-    'allowed_origins_patterns' => [],
+    'allowed_origins_patterns' => ['#^https://kantong-ku.*\.vercel\.app$#'],
 
     'allowed_headers' => ['Accept', 'Authorization', 'Content-Type', 'X-Requested-With', 'X-XSRF-TOKEN'],
 
