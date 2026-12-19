@@ -45,33 +45,48 @@ class FinancialReportService
 
     public function getSummary(User $user, string $startDate, string $endDate): array
     {
-        $transactions = $user->transactions()->with('category')->whereBetween('transaction_date', [$startDate, $endDate])->get();
+        $totalsByType = $user->transactions()
+            ->whereBetween('transaction_date', [$startDate, $endDate])
+            ->selectRaw('type, SUM(amount) as total_amount')
+            ->groupBy('type')
+            ->pluck('total_amount', 'type');
 
-        $totalIncome = $transactions->where('type', 'income')->sum('amount');
-        $totalExpense = $transactions->where('type', 'expense')->sum('amount');
+        $totalIncome = (float) ($totalsByType['income'] ?? 0);
+        $totalExpense = (float) ($totalsByType['expense'] ?? 0);
         $netSavings = $totalIncome - $totalExpense;
 
-        $categoryBreakdown = $transactions->filter(fn ($transaction) => $transaction->type === 'expense')
-            ->groupBy(fn ($transaction) => $transaction->category?->name ?? 'Uncategorized')
-            ->map(function ($items, $categoryName) use ($totalExpense) {
-                $sum = $items->sum('amount');
+        $categoryBreakdown = $user->transactions()
+            ->leftJoin('categories', 'transactions.category_id', '=', 'categories.id')
+            ->where('transactions.type', 'expense')
+            ->whereBetween('transactions.transaction_date', [$startDate, $endDate])
+            ->selectRaw("COALESCE(categories.name, 'Uncategorized') as category_name, SUM(transactions.amount) as total_amount")
+            ->groupBy('transactions.category_id', 'categories.name')
+            ->orderByDesc('total_amount')
+            ->get()
+            ->map(function ($row) use ($totalExpense) {
+                $sum = (float) $row->total_amount;
 
                 return [
-                    'category_name' => $categoryName,
-                    'total_amount' => round((float) $sum, 2),
+                    'category_name' => $row->category_name,
+                    'total_amount' => round($sum, 2),
                     'percentage' => $totalExpense > 0 ? round((($sum / $totalExpense) * 100), 2) : 0,
                 ];
             })
-            ->sortByDesc('total_amount')
             ->values()
             ->all();
 
-        $monthlyTrends = $this->buildMonthlyTrend($transactions, $startDate, $endDate);
+        $dailyTotals = $user->transactions()
+            ->whereBetween('transaction_date', [$startDate, $endDate])
+            ->selectRaw('transaction_date, type, SUM(amount) as total_amount')
+            ->groupBy('transaction_date', 'type')
+            ->get();
+
+        $monthlyTrends = $this->buildMonthlyTrend($dailyTotals, $startDate, $endDate);
 
         return [
-            'total_income' => round((float) $totalIncome, 2),
-            'total_expense' => round((float) $totalExpense, 2),
-            'net_savings' => round((float) $netSavings, 2),
+            'total_income' => round($totalIncome, 2),
+            'total_expense' => round($totalExpense, 2),
+            'net_savings' => round($netSavings, 2),
             'category_breakdown' => $categoryBreakdown,
             'monthly_trends' => $monthlyTrends,
         ];
@@ -102,15 +117,14 @@ class FinancialReportService
             $insights[] = 'Pengeluaran Anda bulan ini '.$direction.' '.round(abs($changePercent), 2).'% dibanding bulan lalu.';
         }
 
-        $largestCategory = $user->transactions()->with('category')
-            ->where('type', 'expense')
-            ->whereBetween('transaction_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
-            ->get()
-            ->groupBy(fn ($transaction) => $transaction->category?->name ?? 'Uncategorized')
-            ->map(fn ($items) => $items->sum('amount'))
-            ->sortDesc()
-            ->keys()
-            ->first();
+        $largestCategory = $user->transactions()
+            ->leftJoin('categories', 'transactions.category_id', '=', 'categories.id')
+            ->where('transactions.type', 'expense')
+            ->whereBetween('transactions.transaction_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+            ->selectRaw("COALESCE(categories.name, 'Uncategorized') as category_name, SUM(transactions.amount) as total_amount")
+            ->groupBy('transactions.category_id', 'categories.name')
+            ->orderByDesc('total_amount')
+            ->value('category_name');
 
         if ($largestCategory) {
             $insights[] = 'Kategori pengeluaran terbesar bulan ini adalah '.$largestCategory.'.';
@@ -129,22 +143,22 @@ class FinancialReportService
         return (float) $user->transactions()->where('type', $type)->whereBetween('transaction_date', [$startDate, $endDate])->sum('amount');
     }
 
-    protected function buildMonthlyTrend(Collection $transactions, string $startDate, string $endDate): array
+    protected function buildMonthlyTrend(Collection $dailyTotals, string $startDate, string $endDate): array
     {
         $periodStart = Carbon::parse($startDate)->startOfMonth();
         $periodEnd = Carbon::parse($endDate)->endOfMonth();
-        $transactionsByMonth = $transactions->groupBy(
-            fn ($transaction) => $transaction->transaction_date->format('Y-m'),
+        $totalsByMonth = $dailyTotals->groupBy(
+            fn ($row) => Carbon::parse($row->transaction_date)->format('Y-m'),
         );
 
         $trend = [];
         foreach (CarbonPeriod::create($periodStart, '1 month', $periodEnd) as $month) {
-            $monthTransactions = $transactionsByMonth->get($month->format('Y-m'), collect());
+            $monthRows = $totalsByMonth->get($month->format('Y-m'), collect());
 
             $trend[] = [
                 'month' => $month->format('Y-m'),
-                'income' => round((float) $monthTransactions->where('type', 'income')->sum('amount'), 2),
-                'expense' => round((float) $monthTransactions->where('type', 'expense')->sum('amount'), 2),
+                'income' => round((float) $monthRows->where('type', 'income')->sum('total_amount'), 2),
+                'expense' => round((float) $monthRows->where('type', 'expense')->sum('total_amount'), 2),
             ];
         }
 

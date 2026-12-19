@@ -305,6 +305,44 @@ class FinanceApiTest extends TestCase
         $this->assertCount(count(array_unique($categoryKeys)), $categoryKeys);
     }
 
+    public function test_transactions_index_supports_pagination_and_month_filter(): void
+    {
+        $user = User::factory()->create();
+        $category = $this->createCategory($user, 'expense');
+
+        for ($i = 1; $i <= 18; $i++) {
+            Transaction::create([
+                'user_id' => $user->id,
+                'category_id' => $category->id,
+                'type' => 'expense',
+                'amount' => $i * 1000,
+                'transaction_date' => sprintf('2026-11-%02d', $i),
+                'description' => 'Transaksi '.$i,
+            ]);
+        }
+
+        $token = $user->createToken('test-token')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/transactions?month=11&year=2026')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonCount(15, 'data')
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.per_page', 15)
+            ->assertJsonPath('meta.total', 18)
+            ->assertJsonPath('meta.last_page', 2);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/transactions?month=11&year=2026&per_page=5&page=2')
+            ->assertOk()
+            ->assertJsonCount(5, 'data')
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.per_page', 5)
+            ->assertJsonPath('meta.total', 18)
+            ->assertJsonPath('meta.last_page', 4);
+    }
+
     private function createCategory(User $user, string $type): Category
     {
         return Category::create([

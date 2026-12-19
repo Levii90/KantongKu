@@ -5,12 +5,14 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class TransactionService
 {
-    public function listForUser(User $user, array $filters = []): array
+    public function listForUser(User $user, array $filters = []): LengthAwarePaginator
     {
         $query = $user->transactions()->with('category')->orderByDesc('transaction_date')->orderByDesc('id');
 
@@ -23,15 +25,18 @@ class TransactionService
         }
 
         if (! empty($filters['month']) && ! empty($filters['year'])) {
-            $query->whereMonth('transaction_date', (int) $filters['month'])
-                ->whereYear('transaction_date', (int) $filters['year']);
+            $periodStart = Carbon::create((int) $filters['year'], (int) $filters['month'], 1)->startOfMonth()->toDateString();
+            $periodEnd = Carbon::create((int) $filters['year'], (int) $filters['month'], 1)->endOfMonth()->toDateString();
+            $query->whereBetween('transaction_date', [$periodStart, $periodEnd]);
         }
 
         if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
             $query->whereBetween('transaction_date', [$filters['start_date'], $filters['end_date']]);
         }
 
-        return $query->get()->map(function (Transaction $transaction) {
+        $perPage = min(max((int) ($filters['per_page'] ?? 15), 1), 100);
+
+        return $query->paginate($perPage)->through(function (Transaction $transaction) {
             return [
                 'id' => (int) $transaction->id,
                 'type' => $transaction->type,
@@ -41,7 +46,7 @@ class TransactionService
                 'transaction_date' => $transaction->transaction_date->format('Y-m-d'),
                 'description' => $transaction->description,
             ];
-        })->values()->all();
+        });
     }
 
     public function createForUser(User $user, array $payload): Transaction

@@ -16,9 +16,17 @@ class TransactionController extends Controller
 
     public function index(TransactionIndexRequest $request): JsonResponse
     {
+        $paginator = $this->transactionService->listForUser(auth()->user(), $request->validated());
+
         return response()->json([
             'status' => 'success',
-            'data' => $this->transactionService->listForUser(auth()->user(), $request->validated()),
+            'data' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ],
         ]);
     }
 
