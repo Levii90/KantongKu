@@ -101,14 +101,17 @@ export function BudgetFormModal({
       subtitle="Batasi pengeluaran per kategori agar keuangan tetap terkendali"
     >
       {error && (
-        <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
+        <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-600 dark:text-rose-300">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="budget-cat" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label
+            htmlFor="budget-cat"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
             Kategori Pengeluaran
           </label>
           <select
@@ -116,7 +119,7 @@ export function BudgetFormModal({
             value={categoryId}
             onChange={(e) => setCategoryId(Number(e.target.value))}
             required
-            className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20"
           >
             {expenseCategories.map((cat) => (
               <option key={cat.id} value={cat.id}>
@@ -127,7 +130,10 @@ export function BudgetFormModal({
         </div>
 
         <div>
-          <label htmlFor="budget-limit" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label
+            htmlFor="budget-limit"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
             Batas Anggaran (Rp)
           </label>
           <CurrencyInput
@@ -141,14 +147,17 @@ export function BudgetFormModal({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="budget-month" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label
+              htmlFor="budget-month"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
               Bulan
             </label>
             <select
               id="budget-month"
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20"
             >
               {INDONESIAN_MONTHS.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -158,7 +167,10 @@ export function BudgetFormModal({
             </select>
           </div>
           <div>
-            <label htmlFor="budget-year" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label
+              htmlFor="budget-year"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
               Tahun
             </label>
             <input
@@ -169,7 +181,7 @@ export function BudgetFormModal({
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
               required
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20"
             />
           </div>
         </div>

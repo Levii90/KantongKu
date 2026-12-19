@@ -11,6 +11,7 @@ export interface ApiErrorPayload {
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
+  timeout: 60000,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -37,9 +38,19 @@ api.interceptors.response.use(
   },
 );
 
-export function getApiErrorMessage(error: unknown, fallback = 'Terjadi kesalahan. Silakan coba lagi.'): string {
+export function getApiErrorMessage(
+  error: unknown,
+  fallback = 'Terjadi kesalahan. Silakan coba lagi.',
+): string {
   if (axios.isAxiosError<ApiErrorPayload>(error)) {
-    const data = error.response?.data;
+    if (error.code === 'ECONNABORTED' || error.message.toLowerCase().includes('timeout')) {
+      return 'Server sedang memulai ulang (cold start) atau koneksi lambat. Silakan coba beberapa saat lagi.';
+    }
+    if (!error.response) {
+      return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda dan coba lagi.';
+    }
+
+    const data = error.response.data;
     if (data?.errors) {
       const firstFieldErrors = Object.values(data.errors)[0];
       if (firstFieldErrors && firstFieldErrors.length > 0) {

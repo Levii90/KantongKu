@@ -12,7 +12,16 @@ interface CategoryFormModalProps {
   editingCategory?: Category | null;
 }
 
-const COLOR_PRESETS = ['#6366F1', '#10B981', '#EF4444', '#F59E0B', '#3B82F6', '#EC4899', '#14B8A6', '#8B5CF6'];
+const COLOR_PRESETS = [
+  '#1E3A8A',
+  '#3B82F6',
+  '#0D9488',
+  '#2DD4BF',
+  '#EF4444',
+  '#F59E0B',
+  '#EC4899',
+  '#8B5CF6',
+];
 
 export function CategoryFormModal({
   isOpen,
@@ -23,7 +32,7 @@ export function CategoryFormModal({
   const { showToast } = useToast();
   const [name, setName] = useState('');
   const [type, setType] = useState<'income' | 'expense'>('expense');
-  const [color, setColor] = useState('#6366F1');
+  const [color, setColor] = useState('#3B82F6');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -31,11 +40,11 @@ export function CategoryFormModal({
     if (editingCategory) {
       setName(editingCategory.name);
       setType(editingCategory.type);
-      setColor(editingCategory.color || '#6366F1');
+      setColor(editingCategory.color || '#3B82F6');
     } else {
       setName('');
       setType('expense');
-      setColor('#6366F1');
+      setColor('#3B82F6');
     }
     setError('');
   }, [editingCategory, isOpen]);
@@ -70,24 +79,24 @@ export function CategoryFormModal({
       subtitle="Atur kategori pemasukan atau pengeluaran pribadi Anda"
     >
       {error && (
-        <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
+        <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-600 dark:text-rose-300">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Tipe Kategori
           </label>
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-800 bg-slate-950 p-1">
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.08] dark:bg-[#0B0F19]">
             <button
               type="button"
               onClick={() => setType('expense')}
-              className={`rounded-lg py-2 text-xs font-bold transition-all duration-150 ${
+              className={`rounded-lg border py-2 text-xs font-bold transition-all duration-150 ${
                 type === 'expense'
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'border-rose-500/30 bg-rose-500/15 text-rose-600 dark:border-rose-500/40 dark:bg-rose-500/20 dark:text-rose-300'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               Pengeluaran
@@ -95,10 +104,10 @@ export function CategoryFormModal({
             <button
               type="button"
               onClick={() => setType('income')}
-              className={`rounded-lg py-2 text-xs font-bold transition-all duration-150 ${
+              className={`rounded-lg border py-2 text-xs font-bold transition-all duration-150 ${
                 type === 'income'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                  ? 'border-[#0D9488]/30 bg-[#0D9488]/15 text-[#0D9488] dark:border-[#2DD4BF]/40 dark:bg-[#2DD4BF]/20 dark:text-[#2DD4BF]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               Pemasukan
@@ -107,7 +116,10 @@ export function CategoryFormModal({
         </div>
 
         <div>
-          <label htmlFor="cat-name" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label
+            htmlFor="cat-name"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
             Nama Kategori
           </label>
           <input
@@ -118,12 +130,12 @@ export function CategoryFormModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Contoh: Kopi & Camilan"
-            className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20"
           />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Warna Label
           </label>
           <div className="flex flex-wrap gap-2">
@@ -133,7 +145,9 @@ export function CategoryFormModal({
                 type="button"
                 onClick={() => setColor(preset)}
                 className={`h-7 w-7 rounded-full border-2 transition-transform duration-150 ${
-                  color === preset ? 'scale-110 border-white' : 'border-transparent opacity-80 hover:opacity-100'
+                  color === preset
+                    ? 'scale-110 border-slate-900 dark:border-white'
+                    : 'border-transparent opacity-80 hover:opacity-100'
                 }`}
                 style={{ backgroundColor: preset }}
                 aria-label={`Pilih warna ${preset}`}

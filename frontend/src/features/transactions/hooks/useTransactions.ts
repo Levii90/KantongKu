@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getApiErrorMessage } from '../../../lib/api';
+import { getCached, setCached } from '../../../lib/queryCache';
 import { useToast } from '../../../shared/components/Toast';
 import { listTransactions } from '../api/transactionsApi';
 import type {
@@ -22,22 +23,37 @@ export function useTransactions(initialFilters: TransactionFilters = {}) {
     page: 1,
     ...initialFilters,
   });
-  const [items, setItems] = useState<TransactionItem[]>([]);
-  const [meta, setMeta] = useState<PaginationMeta>(DEFAULT_META);
-  const [isLoading, setIsLoading] = useState(true);
+
+  const cacheKey = `tx:${JSON.stringify(filters)}`;
+  const initialCached = getCached<{ items: TransactionItem[]; meta: PaginationMeta }>(cacheKey);
+
+  const [items, setItems] = useState<TransactionItem[]>(() => initialCached?.items ?? []);
+  const [meta, setMeta] = useState<PaginationMeta>(() => initialCached?.meta ?? DEFAULT_META);
+  const [isLoading, setIsLoading] = useState(() => !initialCached);
 
   const reload = useCallback(async () => {
-    setIsLoading(true);
+    const cached = getCached<{ items: TransactionItem[]; meta: PaginationMeta }>(cacheKey);
+    if (cached) {
+      setItems(cached.items);
+      setMeta(cached.meta);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+
     try {
       const result = await listTransactions(filters);
+      setCached(cacheKey, result);
       setItems(result.items);
       setMeta(result.meta);
     } catch (err) {
-      showToast(getApiErrorMessage(err, 'Gagal memuat daftar transaksi.'), 'error');
+      if (!cached) {
+        showToast(getApiErrorMessage(err, 'Gagal memuat daftar transaksi.'), 'error');
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [filters, showToast]);
+  }, [filters, cacheKey, showToast]);
 
   useEffect(() => {
     reload();

@@ -1,4 +1,5 @@
 import { api } from '../../../lib/api';
+import { invalidateCache } from '../../../lib/queryCache';
 
 export interface BudgetItem {
   id: number;
@@ -25,14 +26,17 @@ export async function listBudgets(month: number, year: number): Promise<BudgetIt
 
 export async function createBudget(payload: BudgetPayload): Promise<BudgetItem> {
   const { data } = await api.post<{ status: string; data: BudgetItem }>('/budgets', payload);
+  invalidateCache('budgets:');
   return data.data;
 }
 
 export async function updateBudget(id: number, payload: BudgetPayload): Promise<BudgetItem> {
   const { data } = await api.put<{ status: string; data: BudgetItem }>(`/budgets/${id}`, payload);
+  invalidateCache('budgets:');
   return data.data;
 }
 
 export async function deleteBudget(id: number): Promise<void> {
   await api.delete(`/budgets/${id}`);
+  invalidateCache('budgets:');
 }

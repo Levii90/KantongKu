@@ -1,16 +1,21 @@
+import { motion } from 'framer-motion';
 import {
   ArrowLeftRight,
   LayoutDashboard,
   LogOut,
   PiggyBank,
   Plus,
+  Search,
   Tag,
   Wallet,
 } from 'lucide-react';
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { TransactionFormModal } from '../features/transactions/components/TransactionFormModal';
+import { AmbientSilkBackground } from '../shared/components/AmbientSilkBackground';
+import { CommandPaletteModal } from '../shared/components/CommandPaletteModal';
+import { ThemeToggle } from '../shared/components/ThemeToggle';
 import { useToast } from '../shared/components/Toast';
 
 const NAV_ITEMS = [
@@ -24,7 +29,20 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setIsCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -33,102 +51,123 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-900/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-8">
-            <NavLink to="/dashboard" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 text-white shadow-md shadow-indigo-500/20">
-                <Wallet className="h-5 w-5" />
-              </div>
-              <span className="text-lg font-bold tracking-tight text-white">
-                Kantong<span className="text-indigo-400">Ku</span>
-              </span>
-            </NavLink>
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 transition-colors duration-200 dark:bg-[#0B0F19] dark:text-slate-100">
+      <AmbientSilkBackground />
 
-            <nav className="hidden items-center gap-1 sm:flex">
-              {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors duration-150 ${
-                      isActive
-                        ? 'border border-indigo-500/30 bg-indigo-600/15 text-indigo-400'
-                        : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
-                    }`
-                  }
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{label}</span>
-                </NavLink>
-              ))}
-            </nav>
-          </div>
+      <div className="relative z-10 mx-auto w-full max-w-[1380px] px-3 pt-4 pb-28 sm:px-8 sm:pt-6 lg:px-10">
+        {/* Floating Pill Top Bar (.gd-top) */}
+        <header className="gd-glass-rail flex flex-wrap items-center justify-between gap-3 rounded-3xl px-3.5 py-2 sm:flex-nowrap sm:rounded-full sm:px-4">
+          {/* Brand */}
+          <NavLink to="/dashboard" className="flex items-center gap-2.5 pl-1">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-[#1E3A8A] to-[#0D9488] text-white shadow-sm dark:from-[#3B82F6] dark:to-[#2DD4BF]">
+              <Wallet className="h-4 w-4" />
+            </div>
+            <div>
+              <strong className="block text-xs font-extrabold tracking-[0.16em] text-slate-900 dark:text-white">
+                KANTONG<span className="text-[#0D9488] dark:text-[#2DD4BF]">KU</span>
+              </strong>
+              <small className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                {user?.name ?? 'Personal Finance'}
+              </small>
+            </div>
+          </NavLink>
 
-          <div className="flex items-center gap-3">
+          {/* Center Glowing Orb Command Pill */}
+          <button
+            type="button"
+            onClick={() => setIsCommandOpen(true)}
+            className="order-3 flex w-full items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/60 px-3 py-2 text-left transition-colors duration-150 hover:bg-white/90 dark:border-white/[0.08] dark:bg-[#0B0F19]/60 dark:hover:bg-[#111827]/90 sm:order-2 sm:max-w-[380px]"
+          >
+            <span className="gd-orb" aria-hidden="true" />
+            <span className="truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Catat cepat atau cari halaman...
+            </span>
+            <span className="ml-auto hidden rounded-md border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 dark:border-white/10 sm:inline">
+              Ctrl K
+            </span>
+            <Search className="h-3.5 w-3.5 shrink-0 text-slate-400 sm:hidden" />
+          </button>
+
+          {/* Right Actions */}
+          <div className="order-2 flex items-center gap-2 sm:order-3">
+            <ThemeToggle compact />
+
             <button
               type="button"
               onClick={() => setIsQuickAddOpen(true)}
-              className="hidden items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all duration-150 hover:bg-indigo-500 sm:inline-flex"
+              aria-label="Catat transaksi baru"
+              title="Catat transaksi baru"
+              className="hidden h-9 items-center gap-1.5 rounded-full bg-[#1E3A8A] px-3.5 text-xs font-bold text-white shadow-sm transition-all duration-150 hover:bg-[#172554] active:scale-[0.98] dark:bg-[#3B82F6] dark:hover:bg-[#2563EB] sm:inline-flex"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               <span>Catat</span>
             </button>
-
-            <div className="hidden items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5 text-xs text-slate-300 sm:flex">
-              <span className="max-w-[120px] truncate font-medium">{user?.name}</span>
-            </div>
 
             <button
               type="button"
               onClick={handleLogout}
+              aria-label="Keluar"
               title="Keluar"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-rose-400 transition-colors duration-150 hover:bg-rose-500/10"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/70 text-rose-600 transition-colors hover:bg-rose-500/10 dark:border-white/[0.08] dark:bg-slate-900/70 dark:text-rose-400"
             >
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-24 sm:px-6 sm:pb-10 lg:px-8">
-        <Outlet />
-      </main>
+        {/* Main Frosted Glass Stage (symmetrical, clean spacing) */}
+        <main className="gd-glass-stage mt-4 min-h-[calc(100vh-170px)] rounded-[24px] p-4 sm:rounded-[34px] sm:p-7 lg:p-9">
+          <Outlet />
+        </main>
+      </div>
 
       {/* Mobile Floating Quick-Add (+) Button */}
       <button
         type="button"
         onClick={() => setIsQuickAddOpen(true)}
         aria-label="Catat transaksi cepat"
-        className="fixed right-4 bottom-20 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/40 transition-transform duration-150 active:scale-95 sm:hidden"
+        className="fixed right-4 bottom-20 z-40 flex h-13 w-13 items-center justify-center rounded-full bg-[#1E3A8A] text-white shadow-lg shadow-[#1E3A8A]/35 transition-transform duration-150 active:scale-95 dark:bg-[#3B82F6] dark:shadow-[#3B82F6]/40 sm:hidden"
       >
         <Plus className="h-6 w-6" />
       </button>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Unified Centered Floating Bottom Dock (Desktop & Mobile) */}
       <nav
-        aria-label="Navigasi mobile"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-800 bg-slate-900/95 backdrop-blur-md sm:hidden"
+        aria-label="Navigasi utama"
+        className="gd-glass-rail fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5"
       >
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors duration-150 ${
-                isActive ? 'text-indigo-400' : 'text-slate-400 hover:text-slate-200'
-              }`
-            }
-          >
-            <Icon className="h-5 w-5" />
-            <span>{label}</span>
-          </NavLink>
-        ))}
+        {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
+          const isActive = location.pathname.startsWith(to);
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition-colors duration-150 sm:px-4 ${
+                isActive
+                  ? 'text-white'
+                  : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white'
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="nav-dock-pill"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-[#1E3A8A] shadow-md dark:bg-[#3B82F6]"
+                />
+              )}
+              <Icon className="relative z-10 h-4 w-4" />
+              <span className="relative z-10 hidden sm:inline">{label}</span>
+            </NavLink>
+          );
+        })}
       </nav>
+
+      <CommandPaletteModal
+        isOpen={isCommandOpen}
+        onClose={() => setIsCommandOpen(false)}
+        onOpenQuickAdd={() => setIsQuickAddOpen(true)}
+      />
 
       <TransactionFormModal
         isOpen={isQuickAddOpen}

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AUTH_UNAUTHORIZED_EVENT, TOKEN_STORAGE_KEY } from '../../../lib/api';
+import { invalidateCache } from '../../../lib/queryCache';
 import {
   fetchMeRequest,
   loginRequest,
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await logoutRequest();
     } finally {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
+      invalidateCache();
       setUser(null);
     }
   }, []);

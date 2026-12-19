@@ -1,5 +1,5 @@
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Calendar } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { getApiErrorMessage } from '../../../lib/api';
 import { Button } from '../../../shared/components/Button';
 import { CurrencyInput } from '../../../shared/components/CurrencyInput';
@@ -32,6 +32,9 @@ export function TransactionFormModal({
   const [transactionDate, setTransactionDate] = useState<string>(
     new Date().toISOString().slice(0, 10),
   );
+  const [manualDateMode, setManualDateMode] = useState<boolean>(false);
+  const [manualDateText, setManualDateText] = useState<string>('');
+  const dateInputRef = useRef<HTMLInputElement>(null);
   const [description, setDescription] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -54,15 +57,48 @@ export function TransactionFormModal({
       setAmount(Math.round(editingTransaction.amount));
       setCategoryId(editingTransaction.category_id);
       setTransactionDate(editingTransaction.transaction_date);
+      setManualDateText(toDisplayDate(editingTransaction.transaction_date));
       setDescription(editingTransaction.description ?? '');
     } else {
+      const today = new Date().toISOString().slice(0, 10);
       setType('expense');
       setAmount(0);
-      setTransactionDate(new Date().toISOString().slice(0, 10));
+      setTransactionDate(today);
+      setManualDateText(toDisplayDate(today));
       setDescription('');
     }
+    setManualDateMode(false);
     setError('');
   }, [editingTransaction, isOpen]);
+
+  function toDisplayDate(iso: string): string {
+    const parts = iso.split('-');
+    if (parts.length !== 3) return iso;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function parseManualDate(raw: string): string | null {
+    const trimmed = raw.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return trimmed;
+    }
+    const dmy = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (dmy) {
+      const [, dd, mm, yyyy] = dmy;
+      const d = Number(dd);
+      const m = Number(mm);
+      const y = Number(yyyy);
+      const candidate = new Date(y, m - 1, d);
+      if (
+        candidate.getFullYear() === y &&
+        candidate.getMonth() === m - 1 &&
+        candidate.getDate() === d
+      ) {
+        return `${yyyy}-${mm}-${dd}`;
+      }
+    }
+    return null;
+  }
 
   useEffect(() => {
     if (filteredCategories.length > 0 && !filteredCategories.some((c) => c.id === categoryId)) {
@@ -81,6 +117,16 @@ export function TransactionFormModal({
       return;
     }
 
+    let resolvedDate = transactionDate;
+    if (manualDateMode) {
+      const parsed = parseManualDate(manualDateText);
+      if (!parsed) {
+        setError('Format tanggal manual tidak valid. Gunakan DD/MM/YYYY atau YYYY-MM-DD.');
+        return;
+      }
+      resolvedDate = parsed;
+    }
+
     setError('');
     setIsSubmitting(true);
 
@@ -89,7 +135,7 @@ export function TransactionFormModal({
         type,
         category_id: categoryId,
         amount,
-        transaction_date: transactionDate,
+        transaction_date: resolvedDate,
         description: description.trim() || undefined,
       };
 
@@ -118,27 +164,27 @@ export function TransactionFormModal({
       maxWidth="lg"
     >
       {error && (
-        <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
+        <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-600 dark:text-rose-300">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Jenis Transaksi
           </label>
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-800 bg-slate-950 p-1">
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.08] dark:bg-[#0B0F19]">
             <button
               type="button"
               onClick={() => setType('expense')}
               className={`flex items-center justify-center gap-2 rounded-lg border py-2 text-xs font-bold transition-all duration-150 ${
                 type === 'expense'
-                  ? 'border-rose-500/40 bg-rose-500/20 text-rose-300'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'border-rose-500/30 bg-rose-500/15 text-rose-600 dark:border-rose-500/40 dark:bg-rose-500/20 dark:text-rose-300'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <ArrowDownLeft className="h-4 w-4 text-rose-400" />
+              <ArrowDownLeft className="h-4 w-4 text-rose-500 dark:text-rose-400" />
               <span>Pengeluaran</span>
             </button>
             <button
@@ -146,18 +192,21 @@ export function TransactionFormModal({
               onClick={() => setType('income')}
               className={`flex items-center justify-center gap-2 rounded-lg border py-2 text-xs font-bold transition-all duration-150 ${
                 type === 'income'
-                  ? 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'border-[#0D9488]/30 bg-[#0D9488]/15 text-[#0D9488] dark:border-[#2DD4BF]/40 dark:bg-[#2DD4BF]/20 dark:text-[#2DD4BF]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <ArrowUpRight className="h-4 w-4 text-emerald-400" />
+              <ArrowUpRight className="h-4 w-4 text-[#0D9488] dark:text-[#2DD4BF]" />
               <span>Pemasukan</span>
             </button>
           </div>
         </div>
 
         <div>
-          <label htmlFor="tx-amount" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label
+            htmlFor="tx-amount"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
             Jumlah (Rp)
           </label>
           <CurrencyInput
@@ -173,7 +222,7 @@ export function TransactionFormModal({
                 key={quick}
                 type="button"
                 onClick={() => setAmount((prev) => prev + quick)}
-                className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-indigo-500/40 hover:text-indigo-300"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-300 dark:hover:border-[#3B82F6]/40 dark:hover:text-[#3B82F6]"
               >
                 +{new Intl.NumberFormat('id-ID').format(quick)}
               </button>
@@ -183,7 +232,10 @@ export function TransactionFormModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="tx-category" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <label
+              htmlFor="tx-category"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
               Kategori
             </label>
             <select
@@ -191,7 +243,7 @@ export function TransactionFormModal({
               value={categoryId}
               onChange={(e) => setCategoryId(Number(e.target.value))}
               required
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20"
             >
               {filteredCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
@@ -202,22 +254,80 @@ export function TransactionFormModal({
           </div>
 
           <div>
-            <label htmlFor="tx-date" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Tanggal
-            </label>
-            <input
-              id="tx-date"
-              type="date"
-              value={transactionDate}
-              onChange={(e) => setTransactionDate(e.target.value)}
-              required
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
+            <div className="mb-1.5 flex items-center justify-between">
+              <label
+                htmlFor="tx-date"
+                className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              >
+                Tanggal
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!manualDateMode) {
+                    setManualDateText(toDisplayDate(transactionDate));
+                  } else {
+                    const parsed = parseManualDate(manualDateText);
+                    if (parsed) setTransactionDate(parsed);
+                  }
+                  setManualDateMode((prev) => !prev);
+                }}
+                className="text-[11px] font-semibold text-[#1E3A8A] transition-colors hover:underline dark:text-[#3B82F6]"
+              >
+                {manualDateMode ? 'Pilih dari Kalender' : 'Ketik manual'}
+              </button>
+            </div>
+
+            {manualDateMode ? (
+              <div className="relative">
+                <input
+                  id="tx-date"
+                  type="text"
+                  value={manualDateText}
+                  onChange={(e) => setManualDateText(e.target.value)}
+                  placeholder="DD/MM/YYYY"
+                  required
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-9 pl-3 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20"
+                />
+                <Calendar className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-400" />
+              </div>
+            ) : (
+              <div className="relative">
+                <input
+                  ref={dateInputRef}
+                  id="tx-date"
+                  type="date"
+                  value={transactionDate}
+                  onChange={(e) => setTransactionDate(e.target.value)}
+                  required
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-9 pl-3 text-sm text-slate-900 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20 [&::-webkit-calendar-picker-indicator]:opacity-0"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const input = dateInputRef.current;
+                    if (!input) return;
+                    if (typeof input.showPicker === 'function') {
+                      input.showPicker();
+                    } else {
+                      input.focus();
+                    }
+                  }}
+                  aria-label="Buka pemilih kalender"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 transition-colors hover:text-[#1E3A8A] dark:text-slate-300 dark:hover:text-[#3B82F6]"
+                >
+                  <Calendar className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         <div>
-          <label htmlFor="tx-desc" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <label
+            htmlFor="tx-desc"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
             Catatan (Opsional)
           </label>
           <input
@@ -226,7 +336,7 @@ export function TransactionFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Contoh: Makan siang kantor"
-            className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 dark:border-white/[0.08] dark:bg-[#0B0F19] dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-[#3B82F6] dark:focus:ring-[#3B82F6]/20"
           />
         </div>
 

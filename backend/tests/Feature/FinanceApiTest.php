@@ -371,6 +371,34 @@ class FinanceApiTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
+    public function test_api_returns_structured_json_for_404_and_rate_limit(): void
+    {
+        $this->get('/api/v1/route-tidak-ada')
+            ->assertNotFound()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertJson([
+                'status' => 'error',
+                'message' => 'Resource tidak ditemukan.',
+            ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/login', [
+                'email' => 'throttle-test@example.com',
+                'password' => 'wrong-password',
+            ])->assertStatus(422);
+        }
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'throttle-test@example.com',
+            'password' => 'wrong-password',
+        ])
+            ->assertStatus(429)
+            ->assertJson([
+                'status' => 'error',
+                'message' => 'Terlalu banyak percobaan. Silakan coba lagi nanti.',
+            ]);
+    }
+
     private function createCategory(User $user, string $type): Category
     {
         return Category::create([

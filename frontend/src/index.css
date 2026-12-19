@@ -1,9 +1,127 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg-app: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --gd-rim: rgba(15, 23, 42, 0.1);
+  --gd-edge-light: rgba(255, 255, 255, 0.9);
+  --gd-edge-shade: rgba(15, 23, 42, 0.06);
+  --gd-gloss: rgba(255, 255, 255, 0.65);
+  --gd-rail: rgba(255, 255, 255, 0.68);
+  --gd-stage-bg: rgba(255, 255, 255, 0.52);
+  --gd-panel-bg: rgba(255, 255, 255, 0.66);
+  --gd-inner: rgba(241, 245, 249, 0.75);
+  --gd-shadow: 15 23 42;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --brand-primary: #1E3A8A;
+  --brand-primary-hover: #172554;
+  --brand-accent: #0D9488;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-app: #0B0F19;
+  --bg-surface: #111827;
+  --bg-subtle: #1E293B;
+  --gd-rim: rgba(255, 255, 255, 0.11);
+  --gd-edge-light: rgba(255, 255, 255, 0.14);
+  --gd-edge-shade: rgba(0, 0, 0, 0.35);
+  --gd-gloss: rgba(255, 255, 255, 0.06);
+  --gd-rail: rgba(17, 24, 39, 0.66);
+  --gd-stage-bg: rgba(11, 15, 25, 0.48);
+  --gd-panel-bg: rgba(17, 24, 39, 0.62);
+  --gd-inner: rgba(11, 15, 25, 0.6);
+  --gd-shadow: 0 0 0;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --brand-primary: #3B82F6;
+  --brand-primary-hover: #2563EB;
+  --brand-accent: #2DD4BF;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+}
+
+.gd-glass-rail {
+  border: 1px solid var(--gd-rim);
+  background:
+    linear-gradient(165deg, var(--gd-gloss), transparent 35% 75%, var(--gd-gloss)),
+    var(--gd-rail);
+  box-shadow:
+    inset 1px 1px 1px var(--gd-edge-light),
+    inset -1px -1px 1px var(--gd-edge-shade),
+    0 8px 24px rgb(var(--gd-shadow) / 0.1);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+}
+
+.gd-glass-stage {
+  border: 1px solid var(--gd-rim);
+  background:
+    linear-gradient(148deg, var(--gd-gloss), transparent 22% 78%, var(--gd-gloss)),
+    var(--gd-stage-bg);
+  box-shadow:
+    inset 1px 1px 1px var(--gd-edge-light),
+    inset -1px -1px 1px var(--gd-edge-shade),
+    0 24px 64px rgb(var(--gd-shadow) / 0.14);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+}
+
+.gd-glass-panel {
+  border: 1px solid var(--gd-rim);
+  background:
+    linear-gradient(144deg, var(--gd-gloss), transparent 60%),
+    var(--gd-panel-bg);
+  box-shadow:
+    inset 0 1px 1px var(--gd-edge-light),
+    inset 0 -1px 1px var(--gd-edge-shade),
+    0 8px 22px rgb(var(--gd-shadow) / 0.08);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.gd-orb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  flex: none;
+  background:
+    radial-gradient(ellipse at 32% 24%, #ffffff 6%, #2DD4BF 32%, transparent 62%),
+    radial-gradient(ellipse at 68% 58%, #3B82F6, #1E3A8A 68%, #0B0F19 95%);
+  box-shadow:
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.7),
+    0 0 0 3px rgba(59, 130, 246, 0.15),
+    0 2px 8px rgba(30, 58, 138, 0.3);
+}
+
+@keyframes city-drift {
+  0%, 100% {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.09) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+.city-bg-drift {
+  animation: city-drift 28s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-bg-drift {
+    animation: none;
   }
 }
