@@ -9,8 +9,19 @@ export interface ApiErrorPayload {
   errors?: Record<string, string[]>;
 }
 
+const PRODUCTION_FALLBACK_URL = 'https://kantongku-production-dea5180d.up.railway.app/api/v1';
+const LOCAL_FALLBACK_URL = 'http://localhost:8000/api/v1';
+
+export function resolveApiBaseUrl(rawUrl?: string): string {
+  const trimmed = rawUrl?.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return import.meta.env.PROD ? PRODUCTION_FALLBACK_URL : LOCAL_FALLBACK_URL;
+  }
+  return trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/api/v1`;
+}
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
+  baseURL: resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL),
   timeout: 60000,
   headers: {
     Accept: 'application/json',
