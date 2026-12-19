@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Category;
-use App\Models\FinancialInsight;
-use App\Models\Transaction;
 use App\Models\User;
+use App\Modules\Category\Models\Category;
+use App\Modules\Report\Models\FinancialInsight;
+use App\Modules\Transaction\Models\Transaction;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

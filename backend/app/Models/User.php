@@ -3,6 +3,10 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Modules\Budget\Models\Budget;
+use App\Modules\Category\Models\Category;
+use App\Modules\Report\Models\FinancialInsight;
+use App\Modules\Transaction\Models\Transaction;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
