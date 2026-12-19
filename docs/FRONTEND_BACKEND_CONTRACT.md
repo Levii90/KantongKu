@@ -79,6 +79,32 @@
 }
 ```
 
+### 3) Get Authenticated User (Me)
+- `GET /api/v1/auth/me`
+- Auth required.
+- Response `200`:
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 1,
+    "name": "Hafid Hidayat",
+    "email": "user@example.com"
+  }
+}
+```
+
+### 4) Logout
+- `POST /api/v1/auth/logout`
+- Auth required. Revokes the current Sanctum personal access token.
+- Response `200`:
+```json
+{
+  "status": "success",
+  "message": "Logout berhasil."
+}
+```
+
 ## Dashboard
 
 ### 3) Dashboard Summary

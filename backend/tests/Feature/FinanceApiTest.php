@@ -343,6 +343,34 @@ class FinanceApiTest extends TestCase
             ->assertJsonPath('meta.last_page', 4);
     }
 
+    public function test_authenticated_user_can_fetch_me_and_logout(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Hafid Hidayat',
+            'email' => 'hafid@example.com',
+        ]);
+        $token = $user->createToken('test-token')->plainTextToken;
+
+        $this->getJson('/api/v1/auth/me')
+            ->assertUnauthorized();
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.name', 'Hafid Hidayat')
+            ->assertJsonPath('data.email', 'hafid@example.com');
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/auth/logout')
+            ->assertOk()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('message', 'Logout berhasil.');
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
     private function createCategory(User $user, string $type): Category
     {
         return Category::create([
